@@ -26,7 +26,20 @@ const qualitySlider   = document.getElementById('quality-slider');
 const qualityVal      = document.getElementById('quality-val');
 const outputDirInput  = document.getElementById('output-dir');
 const browseOutputBtn = document.getElementById('browse-output-btn');
-const rsyncTargetInput = document.getElementById('rsync-target');
+const rsyncTargetInput  = document.getElementById('rsync-target');
+const tmdbQueryInput    = document.getElementById('tmdb-query');
+const tmdbSearchBtn     = document.getElementById('tmdb-search-btn');
+const tmdbResults       = document.getElementById('tmdb-results');
+const tmdbSelected      = document.getElementById('tmdb-selected');
+const tmdbSelectedName  = document.getElementById('tmdb-selected-name');
+const tmdbClearBtn      = document.getElementById('tmdb-clear-btn');
+const seasonTabsEl      = document.getElementById('season-tabs');
+
+const TMDB_KEY = '47ef060c8451984321a70c2a07c63bce';
+const TMDB     = 'https://api.themoviedb.org/3';
+const TMDB_IMG = 'https://image.tmdb.org/t/p/w92';
+
+let tmdbAllEpisodes = []; // all episodes fetched for selected show
 const presetSelect    = document.getElementById('preset-select');
 const applyPresetBtn  = document.getElementById('apply-preset-btn');
 const importCsvBtn    = document.getElementById('import-csv-btn');
@@ -384,6 +397,151 @@ function esc(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+// ─── TMDB search ─────────────────────────────────────────────────────────────
+
+tmdbSearchBtn.addEventListener('click', runTmdbSearch);
+tmdbQueryInput.addEventListener('keydown', e => { if (e.key === 'Enter') runTmdbSearch(); });
+
+async function runTmdbSearch() {
+  const q = tmdbQueryInput.value.trim();
+  if (!q) return;
+  tmdbSearchBtn.textContent = '⏳';
+  tmdbSearchBtn.disabled = true;
+  tmdbResults.style.display = 'none';
+  try {
+    const url = `${TMDB}/search/tv?query=${encodeURIComponent(q)}&api_key=${TMDB_KEY}&language=en-US&page=1`;
+    const data = await fetch(url).then(r => r.json());
+    renderTmdbResults(data.results || []);
+  } catch(e) {
+    setStatus('TMDB search failed: ' + e, 'err');
+  } finally {
+    tmdbSearchBtn.textContent = '\uD83D\uDD0D';
+    tmdbSearchBtn.disabled = false;
+  }
+}
+
+function renderTmdbResults(results) {
+  tmdbResults.innerHTML = '';
+  if (results.length === 0) {
+    tmdbResults.innerHTML = '<p style="padding:10px;color:var(--text-muted);font-size:12px">No results found.</p>';
+    tmdbResults.style.display = '';
+    return;
+  }
+  results.slice(0, 10).forEach(show => {
+    const year  = show.first_air_date ? show.first_air_date.slice(0, 4) : '';
+    const thumb = show.poster_path ? `${TMDB_IMG}${show.poster_path}` : '';
+    const div   = document.createElement('div');
+    div.className = 'tmdb-result-item';
+    div.innerHTML = `
+      ${thumb
+        ? `<img class="tmdb-poster" src="${esc(thumb)}" alt="" loading="lazy" />`
+        : '<div class="tmdb-poster"></div>'}
+      <div class="tmdb-result-info">
+        <div class="tmdb-result-name">${esc(show.name)}</div>
+        <div class="tmdb-result-meta">${year}</div>
+      </div>`;
+    div.addEventListener('click', () => selectTmdbShow(show));
+    tmdbResults.appendChild(div);
+  });
+  tmdbResults.style.display = '';
+}
+
+async function selectTmdbShow(show) {
+  tmdbResults.style.display = 'none';
+  tmdbQueryInput.value = show.name;
+  showNameInput.value  = show.name;
+  setStatus(`Fetching episode list for "${show.name}"…`, '');
+
+  try {
+    // Get show details to know season count
+    const details = await fetch(`${TMDB}/tv/${show.id}?api_key=${TMDB_KEY}&language=en-US`)
+      .then(r => r.json());
+
+    // Filter out specials (season_number 0)
+    const seasons = (details.seasons || [])
+      .filter(s => s.season_number > 0)
+      .map(s => ({ number: s.season_number, count: s.episode_count }));
+
+    if (seasons.length === 0) {
+      setStatus('No regular seasons found for this show.', 'err');
+      return;
+    }
+
+    // Fetch all seasons in parallel
+    const seasonData = await Promise.all(
+      seasons.map(s =>
+        fetch(`${TMDB}/tv/${show.id}/season/${s.number}?api_key=${TMDB_KEY}&language=en-US`)
+          .then(r => r.json())
+      )
+    );
+
+    tmdbAllEpisodes = seasonData.flatMap(sd =>
+      (sd.episodes || []).map(ep => ({
+        season:  ep.season_number,
+        episode: ep.episode_number,
+        title:   ep.name || `Episode ${ep.episode_number}`,
+      }))
+    );
+
+    // Render season picker
+    seasonTabsEl.innerHTML = '';
+    seasons.forEach(s => {
+      const btn = document.createElement('button');
+      btn.className    = 'season-tab';
+      btn.textContent  = `S${String(s.number).padStart(2,'0')} (${s.count} eps)`;
+      btn.dataset.season = s.number;
+      btn.addEventListener('click', () => applyTmdbSeason(s.number));
+      seasonTabsEl.appendChild(btn);
+    });
+
+    // Show selected panel
+    const year = show.first_air_date ? ` (${show.first_air_date.slice(0,4)})` : '';
+    tmdbSelectedName.textContent = `${show.name}${year}`;
+    tmdbSelected.style.display = '';
+
+    // Auto-apply season 1
+    applyTmdbSeason(seasons[0].number);
+    setStatus(`Loaded ${tmdbAllEpisodes.length} episodes from TMDB.`, 'ok');
+  } catch(e) {
+    setStatus('TMDB episode fetch failed: ' + e, 'err');
+  }
+}
+
+function applyTmdbSeason(seasonNum) {
+  // Highlight active tab
+  seasonTabsEl.querySelectorAll('.season-tab').forEach(b => {
+    b.classList.toggle('active', +b.dataset.season === seasonNum);
+  });
+
+  seasonInput.value = seasonNum;
+  rebuildMappings();
+
+  // Get this season's episodes in order
+  const eps = tmdbAllEpisodes
+    .filter(e => e.season === seasonNum)
+    .sort((a, b) => a.episode - b.episode);
+
+  // Map chapters → episode titles by position
+  const startEp = parseInt(firstEpInput.value, 10) || 1;
+  mappings.forEach(m => {
+    const idx = m.episode - startEp;   // 0-based index
+    if (idx >= 0 && idx < eps.length) {
+      m.title = eps[idx].title;
+    }
+  });
+  renderEpisodeTable();
+  setStatus(`Season ${seasonNum}: ${eps.length} episode titles applied.`, 'ok');
+}
+
+tmdbClearBtn.addEventListener('click', () => {
+  tmdbAllEpisodes = [];
+  tmdbSelected.style.display   = 'none';
+  tmdbResults.style.display    = 'none';
+  tmdbQueryInput.value         = '';
+  seasonTabsEl.innerHTML       = '';
+  setStatus('TMDB selection cleared.', '');
+});
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 renderDiscList();

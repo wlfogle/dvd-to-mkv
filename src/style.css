@@ -364,6 +364,112 @@ td input[type="text"]   { padding: 3px 6px; font-size: 12px; }
 .ep-progress-bar-fill.skipped { background: #3fb95066; }
 .ep-progress-bar-fill.error   { background: var(--red); }
 
+/* ── TMDB picker ────────────────────────────────────────────────────────────── */
+.tmdb-results {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 10px;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--surface2);
+}
+.tmdb-result-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  transition: background .12s;
+}
+.tmdb-result-item:last-child { border-bottom: none; }
+.tmdb-result-item:hover { background: #2d333b; }
+.tmdb-poster {
+  width: 28px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.tmdb-result-info { flex: 1; min-width: 0; }
+.tmdb-result-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f0f6fc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tmdb-result-meta { font-size: 11px; color: var(--text-muted); }
+.tmdb-result-eps {
+  font-size: 11px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.tmdb-selected {
+  background: #12291e;
+  border: 1px solid #2ea043;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+.tmdb-selected-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.tmdb-selected-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.season-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.season-tab {
+  padding: 3px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface2);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .12s;
+}
+.season-tab:hover { border-color: var(--accent); color: var(--accent); }
+.season-tab.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 10px 0 8px;
+}
+.section-divider::before,
+.section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
 /* ── Scrollbars ─────────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }

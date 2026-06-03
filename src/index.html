@@ -71,9 +71,35 @@
         </div>
     </div>
 
-    <!-- Episode presets -->
+    <!-- Episode titles -->
     <div class="card">
       <h2>Episode Titles</h2>
+
+      <!-- TMDB search -->
+      <div class="form-group">
+        <label>Search TMDB</label>
+        <div class="input-row">
+          <input type="text" id="tmdb-query" placeholder="Show name…" />
+          <button class="btn btn-primary btn-sm" id="tmdb-search-btn">🔍</button>
+        </div>
+      </div>
+      <div id="tmdb-results" class="tmdb-results" style="display:none"></div>
+
+      <!-- Selected show + season picker -->
+      <div id="tmdb-selected" class="tmdb-selected" style="display:none">
+        <div class="tmdb-selected-row">
+          <span id="tmdb-selected-name" class="tmdb-selected-name"></span>
+          <button class="btn btn-sm" id="tmdb-clear-btn">✕ Clear</button>
+        </div>
+        <div class="form-group" style="margin-top:8px">
+          <label>Season</label>
+          <div id="season-tabs" class="season-tabs"></div>
+        </div>
+      </div>
+
+      <div class="section-divider">or use preset / CSV</div>
+
+      <!-- Fallback: preset + CSV -->
       <div class="form-group">
         <label>Built-in Preset</label>
         <select id="preset-select">
