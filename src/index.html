@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DVD → MKV Converter</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="app-header">
+  <h1>📀 DVD → MKV Converter</h1>
+  <span class="subtitle">Chapter-aware DVD ripping with season/episode naming</span>
+</header>
+
+<main class="app-main">
+
+  <!-- ── Left: config panel ──────────────────────────────────────────────── -->
+  <section class="config-panel">
+
+    <!-- Source discs -->
+    <div class="card">
+      <h2>Source Discs</h2>
+      <div id="disc-list" class="disc-list">
+        <p style="color:var(--text-muted);font-size:12px">No discs added yet.</p>
+      </div>
+      <button class="btn btn-primary" id="add-disc-btn">+ Add Disc</button>
+    </div>
+
+    <!-- Show settings -->
+    <div class="card">
+      <h2>Show Settings</h2>
+      <div class="form-group">
+        <label>Show Name</label>
+        <input type="text" id="show-name" value="Mr. Magoo" placeholder="Show name for file naming" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Season #</label>
+          <input type="number" id="season-num" value="1" min="1" max="99" />
+        </div>
+        <div class="form-group">
+          <label>First Episode #</label>
+          <input type="number" id="first-episode" value="1" min="1" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>
+          Video Quality — CRF
+          <span style="color:var(--text-muted);font-size:11px">&nbsp;(lower = better quality, larger file)</span>
+        </label>
+        <div class="slider-row">
+          <input type="range" id="quality-slider" min="16" max="30" value="20" step="0.5" />
+          <span id="quality-val">20</span>
+        </div>
+      </div>
+        <div class="form-group">
+          <label>Output Directory <span style="color:var(--text-muted);font-size:11px">(local staging)</span></label>
+          <div class="input-row">
+            <input type="text" id="output-dir" placeholder="Browse to select output folder…" readonly />
+            <button class="btn btn-secondary" id="browse-output-btn">Browse</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>
+            Rsync to Tiamat
+            <span style="color:var(--text-muted);font-size:11px">&nbsp;(optional — sends direct to Jellyfin)</span>
+          </label>
+          <input type="text" id="rsync-target" value="tiamat:/mnt/hdd/media/tv"
+                 placeholder="tiamat:/mnt/hdd/media/tv" />
+        </div>
+    </div>
+
+    <!-- Episode presets -->
+    <div class="card">
+      <h2>Episode Titles</h2>
+      <div class="form-group">
+        <label>Built-in Preset</label>
+        <select id="preset-select">
+          <option value="">— None (auto-number only) —</option>
+          <option value="mr_magoo_1960" selected>Mr. Magoo (1960) — 130 episodes</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="apply-preset-btn">Apply Preset</button>
+        <button class="btn btn-secondary" id="import-csv-btn">Import CSV…</button>
+      </div>
+      <p class="hint">CSV format: <code>episode_number,Episode Title</code></p>
+    </div>
+
+  </section>
+
+  <!-- ── Right: episodes + progress ─────────────────────────────────────── -->
+  <section class="content-panel">
+
+    <!-- Episode mapping table -->
+    <div class="card" id="episodes-card">
+      <div class="card-header">
+        <h2>Episode Mappings <span id="ep-count" class="badge">0</span></h2>
+        <button class="btn btn-sm" id="refresh-table-btn" title="Rebuild table from current disc/season settings">⟳ Rebuild</button>
+      </div>
+      <div class="table-container">
+        <table id="episode-table">
+          <thead>
+            <tr>
+              <th style="width:52px">Disc</th>
+              <th style="width:40px">Ch</th>
+              <th style="width:72px">Duration</th>
+              <th style="width:72px">Ep #</th>
+              <th>Episode Title</th>
+            </tr>
+          </thead>
+          <tbody id="episode-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-bar">
+      <button class="btn btn-success btn-lg" id="start-btn">▶ Start Conversion</button>
+      <button class="btn btn-danger  btn-lg" id="cancel-btn" disabled>■ Cancel</button>
+      <span id="status-msg" class="status-msg"></span>
+    </div>
+
+    <!-- Progress (hidden until conversion starts) -->
+    <div class="card" id="progress-card" style="display:none">
+      <h2>Progress</h2>
+      <div class="overall-progress">
+        <div class="progress-label">
+          <span>Overall</span>
+          <span id="overall-label">0 / 0</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="overall-bar"></div>
+        </div>
+      </div>
+      <div id="episode-progress-list" class="episode-progress-list"></div>
+    </div>
+
+  </section>
+
+</main>
+
+<script src="episodes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
